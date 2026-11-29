@@ -1010,6 +1010,19 @@
           <p>3D street fighter-inspirerad duell med fem valbara karaktarer.</p>
           <button class="play-btn" data-game="mejmut">Spela</button>
         </article>
+                <article class="card">
+          <div class="thumb thumb-gts" aria-hidden="true"></div>
+          <h2>Grand Theft Sverige</h2>
+          <p>Öppen stad med biljakter, drift, nitro och polisjakt.</p>
+          <button class="play-btn" data-game="gts">Spela</button>
+        </article>
+        <article class="card">
+          <div class="thumb thumb-korv78" aria-hidden="true"></div>
+          <h2>Korv 78</h2>
+          <p>3D skidspel i öppen värld med rails, hopp, flips och grinds.</p>
+          <button class="play-btn" data-game="korv78">Spela</button>
+        </article>
+
       </div>
       <p class="menu-sponsors" id="menuSponsors">Sponsorer: Emil Ljungdahl, Malte, Axel, Oliwer, Arvid</p>
     </section>
@@ -1369,7 +1382,16 @@
       mejmut: {
         title: "Mej-mut Fighting",
         hint: "A/D move, W jump, S/Down crouch, F punch, G kick, H special, Q block."
+      },
+            gts: {
+        title: "Grand Theft Sverige",
+        hint: "WASD / Arrows to drive, Space to drift, Shift for nitro."
+      },
+      korv78: {
+        title: "Korv 78",
+        hint: "Arrow keys / WASD to carve, Space to jump, X to switch."
       }
+
     };
 
     const fullscreenGate = {
@@ -8946,8 +8968,55 @@
         }
       }
     };
+    function makeIframeGame(title, hint, src) {
+      let frame = null;
+      return {
+        title,
+        hint,
+        isIframe: true,
+        init() {
+          const canvasEl = document.getElementById("gameCanvas") || document.querySelector("#gameView canvas");
+          if (canvasEl) canvasEl.style.display = "none";
+          if (!frame) {
+            frame = document.createElement("iframe");
+            frame.style.width = "100%";
+            frame.style.height = "620px";
+            frame.style.border = "0";
+            frame.style.borderRadius = "10px";
+            frame.style.background = "#0b0d10";
+            frame.allow = "fullscreen; autoplay";
+            (canvasEl ? canvasEl.parentNode : gameView).insertBefore(frame, canvasEl || null);
+          }
+          frame.style.display = "block";
+          frame.src = encodeURI(src);
+          setTimeout(() => frame && frame.focus(), 50);
+        },
+        onExit() {
+          if (frame) {
+            frame.src = "about:blank";
+            frame.style.display = "none";
+          }
+          const canvasEl = document.getElementById("gameCanvas") || document.querySelector("#gameView canvas");
+          if (canvasEl) canvasEl.style.display = "block";
+        },
+        update() {},
+        draw() {}
+      };
+    }
 
-    const games = { pong, dash, platformer, creator, snake, blaster, flappy, fifa, zombiefps, creed, spider, mejmut };
+    const gts = makeIframeGame(
+      "Grand Theft Sverige",
+      "WASD / Piltangenter för att köra, Space för drift, Shift för nitro.",
+      "Grand theft Göteborg.html"
+    );
+
+    const korv78 = makeIframeGame(
+      "Korv 78",
+      "Piltangenter / WASD för att svänga, Space för hopp, X för att vända.",
+      "Korv 78.html"
+    );
+
+    const games = { gts, korv78, pong, dash, platformer, creator, snake, blaster, flappy, fifa, zombiefps, creed, spider, mejmut };
 
     function setCreatorUIVisible(visible) {
       creatorUI.classList.toggle("show", visible);
@@ -8988,7 +9057,8 @@
       game.init();
       setMode("game");
       updatePongLayout();
-      lockPointerToGame();
+      if (!game.isIframe) lockPointerToGame();
+
     }
 
     function backToMenu() {
@@ -9122,7 +9192,7 @@
     });
 
     canvas.addEventListener("click", (e) => {
-      if (app.mode === "game" && !app.mobileEnabled) lockPointerToGame();
+      if (app.mode === "game" && !app.mobileEnabled) if (!app.currentGame?.isIframe) lockPointerToGame();
       if (app.mode !== "game" || !app.currentGame || !app.currentGame.onClick) return;
       app.currentGame.onClick(e);
     });
